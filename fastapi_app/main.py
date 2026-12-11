@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import time
+from collections import defaultdict, deque
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -13,7 +15,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from core.analyzer import analyze_jobs, get_dealbreaker_presets_metadata
-from core.config import get_system_status
+from core.config import (
+    get_public_max_jobs_per_link,
+    get_rate_limit_concurrent_per_ip,
+    get_rate_limit_runs_per_hour,
+    get_system_status,
+)
 from core.cv_parser import extract_cv_text
 from core.exporter import build_excel_bytes
 from core.linkedin_scraper import (
@@ -33,6 +40,59 @@ app = FastAPI(
 )
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+# Lightweight per-IP abuse protection for public deployments
+_IP_RUN_TIMESTAMPS: dict[str, deque[float]] = defaultdict(deque)
+_IP_ACTIVE_RUNS: dict[str, int] = defaultdict(int)
+
+
+def reset_rate_limits() -> None:
+    _IP_RUN_TIMESTAMPS.clear()
+    _IP_ACTIVE_RUNS.clear()
+
+
+def _get_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _acquire_ip_slot(client_ip: str) -> None:
+    max_concurrent = get_rate_limit_concurrent_per_ip()
+    if max_concurrent > 0 and _IP_ACTIVE_RUNS[client_ip] >= max_concurrent:
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                f"You already have {max_concurrent} active analysis run(s) in progress. "
+                "Please wait for one to finish or click Stop before starting another."
+            ),
+        )
+
+    max_per_hour = get_rate_limit_runs_per_hour()
+    if max_per_hour > 0:
+        now = time.monotonic()
+        window = _IP_RUN_TIMESTAMPS[client_ip]
+        while window and now - window[0] > 3600:
+            window.popleft()
+        if len(window) >= max_per_hour:
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    f"Hourly limit reached ({max_per_hour} analyses per hour per user) to keep "
+                    "this free public tool available for everyone. Please try again shortly."
+                ),
+            )
+        window.append(now)
+
+    _IP_ACTIVE_RUNS[client_ip] += 1
+
+
+def _release_ip_slot(client_ip: str) -> None:
+    if _IP_ACTIVE_RUNS.get(client_ip, 0) > 0:
+        _IP_ACTIVE_RUNS[client_ip] -= 1
+        if _IP_ACTIVE_RUNS[client_ip] == 0:
+            _IP_ACTIVE_RUNS.pop(client_ip, None)
 
 
 class ExportPayload(BaseModel):
@@ -62,6 +122,7 @@ async def system_status() -> dict:
     return {
         "ai_ready": status["configured_provider_count"] > 0,
         "configured_provider_count": status["configured_provider_count"],
+        "max_jobs_limit": get_public_max_jobs_per_link(),
         "strict_filters": presets,
         "dealbreaker_presets": presets,
     }
@@ -121,6 +182,7 @@ async def analyze_stream(
         except json.JSONDecodeError:
             skip_ids = {x.strip() for x in cached_job_ids.split(",") if x.strip()}
 
+    max_jobs_cap = get_public_max_jobs_per_link()
     clean_presets = [p.strip() for p in dealbreaker_presets if p.strip()]
     prefs = UserPreferences(
         language="es" if language == "es" else "en",
@@ -132,8 +194,11 @@ async def analyze_stream(
         dealbreaker_presets=clean_presets,
         custom_notes=custom_notes.strip(),
         routing_mode="priority" if routing_mode == "priority" else "round_robin",
-        max_jobs=max(1, min(200, max_jobs)),
+        max_jobs=max(1, min(max_jobs_cap, max_jobs)),
     )
+
+    client_ip = _get_client_ip(request)
+    _acquire_ip_slot(client_ip)
 
     queue: asyncio.Queue[dict | None] = asyncio.Queue()
 
@@ -261,6 +326,7 @@ async def analyze_stream(
                     await task
                 except asyncio.CancelledError:
                     pass
+            _release_ip_slot(client_ip)
 
     return StreamingResponse(
         event_generator(),

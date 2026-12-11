@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: linkedin-ai-analyzer
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: AI_ROUTING_MODE
+        value: round_robin
+      - key: AI_MAX_CONCURRENCY
+        value: "2"
+      - key: PUBLIC_MAX_JOBS_PER_LINK
+        value: "150"
+      - key: RATE_LIMIT_MAX_RUNS_PER_HOUR
+        value: "10"
+      - key: RATE_LIMIT_MAX_CONCURRENT_PER_IP
+        value: "2"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: CEREBRAS_API_KEY
+        sync: false

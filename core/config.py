@@ -131,6 +131,29 @@ def get_ai_max_concurrency() -> int:
         return 2
 
 
+def get_public_max_jobs_per_link() -> int:
+    try:
+        return max(1, min(200, int(os.getenv("PUBLIC_MAX_JOBS_PER_LINK", "150"))))
+    except ValueError:
+        return 150
+
+
+def get_rate_limit_runs_per_hour() -> int:
+    """0 disables hourly IP rate limiting."""
+    try:
+        return max(0, int(os.getenv("RATE_LIMIT_MAX_RUNS_PER_HOUR", "10")))
+    except ValueError:
+        return 10
+
+
+def get_rate_limit_concurrent_per_ip() -> int:
+    """0 disables concurrent per-IP limiting."""
+    try:
+        return max(0, int(os.getenv("RATE_LIMIT_MAX_CONCURRENT_PER_IP", "2")))
+    except ValueError:
+        return 2
+
+
 def get_system_status() -> dict:
     """Public-safe status payload (never returns API keys)."""
     active = get_active_providers()

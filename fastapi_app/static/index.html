@@ -1144,6 +1144,10 @@
         <div class="hint" style="margin-top:10px;">Click any row to view detailed sub-scores, strengths, gaps, CV advice, and ATS keywords.</div>
       </div>
     </section>
+
+    <footer style="margin-top:34px; text-align:center; font-size:12.5px; color:var(--muted); padding:14px 8px; border-top:1px solid var(--border);">
+      <strong>Privacy first:</strong> Your CV is processed in memory only and is never stored on the server. Saved CVs and job history stay privately in your own browser. Match scores and recommendations are advisory estimates.
+    </footer>
   </div>
 
   <script>
@@ -1603,6 +1607,11 @@
         const res = await fetch("/api/status");
         const data = await res.json();
         strictFilters = data.strict_filters || data.dealbreaker_presets || [];
+        if (data.max_jobs_limit) {
+          const maxEl = document.getElementById("maxJobs");
+          maxEl.max = String(data.max_jobs_limit);
+          if (Number(maxEl.value) > data.max_jobs_limit) maxEl.value = String(data.max_jobs_limit);
+        }
         renderStrictFilters();
         if (!data.ai_ready) {
           showAlert(errorAlert, "The server is not configured with an analysis API key yet. Please add at least one key in <code>.env</code>.");

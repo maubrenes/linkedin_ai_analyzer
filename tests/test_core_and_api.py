@@ -589,6 +589,58 @@ def test_saved_cv_and_cached_job_skip_in_stream(monkeypatch):
     assert fake_router.evaluate_job.await_count == 1
 
 
+def test_public_rate_limiter_enforces_hourly_and_releases_slots(monkeypatch):
+    from fastapi_app.main import reset_rate_limits
+
+    reset_rate_limits()
+    monkeypatch.setattr("fastapi_app.main.get_rate_limit_runs_per_hour", lambda: 1)
+    monkeypatch.setattr("fastapi_app.main.get_rate_limit_concurrent_per_ip", lambda: 1)
+
+    fake_router = AsyncMock(spec=MultiAIRouter)
+    fake_router.evaluate_job.return_value = (
+        _sample_eval(),
+        "Groq (Free)",
+        "llama-3.3-70b-versatile",
+    )
+
+    import core.analyzer as analyzer_mod
+
+    original_analyze = analyzer_mod.analyze_jobs
+
+    async def patched_analyze(cv_text, jobs, prefs, on_progress=None, router=None):
+        return await original_analyze(
+            cv_text=cv_text,
+            jobs=jobs,
+            prefs=prefs,
+            on_progress=on_progress,
+            router=fake_router,
+        )
+
+    monkeypatch.setattr("fastapi_app.main.analyze_jobs", patched_analyze)
+    client = TestClient(app)
+
+    payload = {
+        "cv_text_cached": SAMPLE_CV,
+        "cv_filename": "cv.txt",
+        "input_mode": "manual",
+        "manual_jobs_text": "Title: Analyst\nCompany: Co\n\n" + ("SQL and Python reporting " * 10),
+    }
+
+    r1 = client.post("/api/analyze/stream", data=payload, headers={"x-forwarded-for": "203.0.113.9"})
+    assert r1.status_code == 200
+
+    # Second run from same IP within the hour hits 429
+    r2 = client.post("/api/analyze/stream", data=payload, headers={"x-forwarded-for": "203.0.113.9"})
+    assert r2.status_code == 429
+    assert "hourly limit" in r2.json()["detail"].lower()
+
+    # Different IP is unaffected
+    r3 = client.post("/api/analyze/stream", data=payload, headers={"x-forwarded-for": "203.0.113.10"})
+    assert r3.status_code == 200
+    reset_rate_limits()
+
+
+
 
 
 
