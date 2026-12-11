@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Affinity Analyzer — Smart Career Matcher</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #94a3b8;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --accent: #0ea5e9;
+      --green-bg: #dcfce7;
+      --green-fg: #166534;
+      --green-border: #86efac;
+      --amber-bg: #fef9c3;
+      --amber-fg: #854d0e;
+      --blue-bg: #dbeafe;
+      --blue-fg: #1e40af;
+      --red-bg: #fee2e2;
+      --red-fg: #991b1b;
+      --radius: 16px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(79, 70, 229, 0.09), transparent 36%),
+        radial-gradient(circle at 88% 4%, rgba(14, 165, 233, 0.09), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 52%, #1d4ed8 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 28px 32px;
+      box-shadow: 0 14px 36px rgba(30, 27, 75, 0.22);
+      margin-bottom: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      right: -60px;
+      top: -90px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.35), transparent 70%);
+      pointer-events: none;
+    }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+    .hero p {
+      margin: 6px 0 0;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 14.5px;
+      max-width: 740px;
+    }
+
+    /* Dynamic 3-step tracker */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 720px) {
+      .stepper { grid-template-columns: 1fr; }
+    }
+    .step-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 16px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+    .step-pill.done {
+      border-color: var(--green-border);
+      background: #f0fdf4;
+    }
+    .step-pill.active-highlight {
+      border-color: #a5b4fc;
+      background: #eef2ff;
+    }
+    .step-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13.5px;
+      background: #e2e8f0;
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+    .step-pill.done .step-circle {
+      background: #16a34a;
+      color: #fff;
+    }
+    .step-pill.active-highlight .step-circle {
+      background: var(--primary);
+      color: #fff;
+    }
+    .step-pill-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .step-pill-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Step Cards */
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px 26px;
+      margin-bottom: 18px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .step-card.invalid {
+      border-color: #f87171;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+    }
+    .step-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .step-heading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .step-badge-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .step-heading h2 {
+      margin: 0;
+      font-size: 17.5px;
+      letter-spacing: -0.3px;
+    }
+    .step-desc {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .req-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: var(--primary);
+    }
+    .req-tag.completed {
+      background: var(--green-bg);
+      color: var(--green-fg);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 28px 18px;
+      text-align: center;
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      transform: translateY(-1px);
+    }
+    .dropzone.has-file {
+      border-style: solid;
+      border-color: var(--green-border);
+      background: #f0fdf4;
+    }
+    .dropzone input[type="file"] { display: none; }
+    .dropzone-icon { font-size: 32px; margin-bottom: 6px; }
+    .dropzone-title { font-weight: 700; font-size: 15px; color: var(--text); }
+    .dropzone-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .file-selected {
+      margin-top: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #16a34a;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      background: #f1f5f9;
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      gap: 6px;
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 170px;
+      border: none;
+      background: transparent;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: all 0.15s ease;
+    }
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+    textarea { resize: vertical; min-height: 105px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 760px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* Step 3 Subsections */
+    .sub-block {
+      padding: 18px;
+      border-radius: 13px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .sub-block:last-child { margin-bottom: 0; }
+    .sub-block-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sub-block-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+
+    /* Strict Filter Chips */
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+    .preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 12.5px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+    }
+    .preset-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .preset-chip input {
+      width: auto;
+      margin: 0;
+      accent-color: var(--primary);
+    }
+    .preset-chip:has(input:checked) {
+      border-color: var(--primary);
+      background: #e0e7ff;
+      color: #312e81;
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(79, 70, 229, 0.14);
+    }
+
+    /* Bonus Explainer Box */
+    .explainer-box {
+      background: linear-gradient(135deg, #eef2ff 0%, #f0f9ff 100%);
+      border: 1px solid #c7d2fe;
+      border-radius: 11px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #1e293b;
+    }
+    .explainer-box strong { color: #312e81; }
+    .live-example {
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 9px;
+      background: #fff;
+      border: 1px dashed #a5b4fc;
+      font-size: 12.5px;
+      color: #312e81;
+      font-weight: 600;
+    }
+
+    /* Launch CTA bar */
+    .launch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+    .readiness-text {
+      font-size: 13.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .readiness-text.ready { color: var(--green-fg); font-weight: 600; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 11px;
+      padding: 12px 24px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5, #2563eb);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.28);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(79, 70, 229, 0.36);
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 10px 16px;
+      font-size: 13.5px;
+    }
+    .btn-secondary:hover:not(:disabled) { background: #f8fafc; border-color: var(--primary); color: var(--primary); }
+    .btn-green {
+      background: #16a34a;
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 13.5px;
+    }
+    .btn-green:hover:not(:disabled) { background: #15803d; }
+    .btn-danger {
+      background: #dc2626;
+      color: #fff;
+      padding: 10px 18px;
+      font-size: 13.5px;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.22);
+    }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+    /* Saved CVs tray */
+    .saved-cvs-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .saved-cvs-box.show { display: block; }
+    .saved-cvs-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .saved-cvs-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .link-muted-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .link-muted-btn:hover { color: #dc2626; }
+    .saved-cv-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .saved-cv-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .saved-cv-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .saved-cv-card.selected {
+      border-color: #16a34a;
+      background: #f0fdf4;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.14);
+    }
+    .saved-cv-name { font-size: 13px; font-weight: 700; color: var(--text); }
+    .saved-cv-meta { font-size: 11.5px; color: var(--muted); }
+    .saved-cv-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 4px;
+    }
+    .mini-btn {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--primary);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: var(--primary-soft); border-color: var(--primary); }
+    .mini-del {
+      border: none;
+      background: transparent;
+      color: var(--subtle);
+      font-size: 15px;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mini-del:hover { background: var(--red-bg); color: var(--red-fg); }
+    .cached-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .toggle-row input { width: auto; accent-color: var(--primary); }
+
+    /* Alerts */
+    .alert {
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert-error { background: var(--red-bg); color: var(--red-fg); border: 1px solid #fecaca; }
+    .alert-warn { background: var(--amber-bg); color: var(--amber-fg); border: 1px solid #fde68a; }
+
+    .export-status {
+      display: none;
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .export-status.show { display: block; }
+    .export-status.info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+    .export-status.success { background: var(--green-bg); color: var(--green-fg); border: 1px solid #bbf7d0; }
+    .export-status.warn { background: var(--amber-bg); color: var(--amber-fg); border: 1px solid #fde68a; }
+    .export-status.error { background: var(--red-bg); color: var(--red-fg); border: 1px solid #fecaca; }
+
+    /* Progress */
+    #progressCard { display: none; }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .progress-track {
+      height: 11px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4f46e5, #0ea5e9);
+      transition: width 0.25s ease;
+    }
+    .live-log {
+      margin-top: 12px;
+      max-height: 130px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      color: var(--muted);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .live-log div { padding: 2px 0; }
+
+    /* Results */
+    #resultsSection { display: none; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-value { font-size: 28px; font-weight: 800; margin-top: 4px; letter-spacing: -0.6px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .filters input, .filters select { width: auto; min-width: 155px; padding: 9px 11px; font-size: 13px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    thead th {
+      background: #f8fafc;
+      text-align: left;
+      padding: 12px 13px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody tr.job-row {
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    tbody tr.job-row:hover { background: #f8fafc; }
+    tbody td { padding: 13px; vertical-align: middle; }
+
+    .obs-cell {
+      min-width: 250px;
+      max-width: 390px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: #334155;
+    }
+
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 54px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .score-high { background: var(--green-bg); color: var(--green-fg); }
+    .score-mid { background: var(--amber-bg); color: var(--amber-fg); }
+    .score-low { background: var(--red-bg); color: var(--red-fg); }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-tailor { background: var(--green-bg); color: var(--green-fg); }
+    .badge-master { background: var(--amber-bg); color: var(--amber-fg); }
+    .badge-stepback { background: var(--blue-bg); color: var(--blue-fg); }
+    .badge-discard { background: var(--red-bg); color: var(--red-fg); }
+    .badge-mode { background: #f1f5f9; color: #334155; margin-top: 3px; }
+
+    .detail-row { display: none; background: #f8fafc; border-bottom: 1px solid var(--border); }
+    .detail-row.open { display: table-row; }
+    .detail-box {
+      padding: 20px 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+    .detail-section h4 {
+      margin: 0 0 8px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+    .detail-section p, .detail-section li { font-size: 13px; margin: 4px 0; }
+    .detail-section ul { margin: 0; padding-left: 18px; }
+    .kw-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kw-tag {
+      background: #e0e7ff;
+      color: #3730a3;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .subscore-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 7px;
+    }
+    .subscore-bar {
+      flex: 1;
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .subscore-bar span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #4f46e5, #0ea5e9);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Modern Hero -->
+    <header class="hero">
+      <div class="hero-top">
+        <div class="logo">JA</div>
+        <div>
+          <h1>Job Affinity Analyzer</h1>
+        </div>
+      </div>
+      <p>
+        Follow the 3 simple steps below: upload your CV, choose the jobs to scan on LinkedIn, and set your filters.
+        You'll get a clear 0–100% match score, actionable observations, and an instant Excel download.
+      </p>
+    </header>
+
+    <!-- Live Stepper -->
+    <div class="stepper">
+      <div class="step-pill active-highlight" id="stepper1">
+        <div class="step-circle" id="stepper1Circle">1</div>
+        <div>
+          <div class="step-pill-title">Upload CV</div>
+          <div class="step-pill-sub" id="stepper1Sub">Required — PDF, DOCX, or TXT</div>
+        </div>
+      </div>
+      <div class="step-pill" id="stepper2">
+        <div class="step-circle" id="stepper2Circle">2</div>
+        <div>
+          <div class="step-pill-title">Select Jobs</div>
+          <div class="step-pill-sub" id="stepper2Sub">Required — LinkedIn link or keywords</div>
+        </div>
+      </div>
+      <div class="step-pill" id="stepper3">
+        <div class="step-circle" id="stepper3Circle">3</div>
+        <div>
+          <div class="step-pill-title">Apply Filters</div>
+          <div class="step-pill-sub" id="stepper3Sub">Language, strict filters &amp; boosts</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="errorAlert" class="alert alert-error"></div>
+    <div id="warnAlert" class="alert alert-warn"></div>
+
+    <form id="analyzeForm">
+      <!-- STEP 1: CV -->
+      <section class="step-card" id="step1Card">
+        <div class="step-header">
+          <div class="step-heading">
+            <div class="step-badge-num">1</div>
+            <h2>Upload Your Resume / CV</h2>
+          </div>
+          <span class="req-tag" id="step1Tag">Required</span>
+        </div>
+        <p class="step-desc">
+          Upload your latest CV so we can evaluate each position strictly against your actual skills, experience level, and achievements. Your file is processed in memory and never stored.
+        </p>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="cvFile" name="cv_file" accept=".pdf,.docx,.txt,.md" />
+          <div class="dropzone-icon">📄</div>
+          <div class="dropzone-title">Click to browse or drag &amp; drop your CV here</div>
+          <div class="dropzone-sub">Accepted formats: PDF, DOCX, or TXT (max 8 MB)</div>
+          <div id="fileSelectedBadge" style="display:none;" class="file-selected"></div>
+        </div>
+
+        <!-- Saved CVs Memory (private to this browser) -->
+        <div class="saved-cvs-box" id="savedCvsBox">
+          <div class="saved-cvs-header">
+            <span class="saved-cvs-title">🧠 Saved CVs on this browser (click to reuse instantly — stored privately on your device)</span>
+            <button type="button" class="link-muted-btn" id="clearAllMemoryBtn">Clear saved data</button>
+          </div>
+          <div class="saved-cv-list" id="savedCvList"></div>
+        </div>
+      </section>
+
+      <!-- STEP 2: JOBS -->
+      <section class="step-card" id="step2Card">
+        <div class="step-header">
+          <div class="step-heading">
+            <div class="step-badge-num">2</div>
+            <h2>Choose the Jobs to Analyze</h2>
+          </div>
+          <span class="req-tag" id="step2Tag">Required</span>
+        </div>
+        <p class="step-desc">
+          Paste a LinkedIn search link, search LinkedIn directly using keywords, or paste specific job descriptions from any site.
+        </p>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-mode="linkedin">🔗 LinkedIn URL(s)</button>
+          <button type="button" class="tab-btn" data-mode="keywords">🔍 Search by Keywords</button>
+          <button type="button" class="tab-btn" data-mode="manual">📝 Paste Job Descriptions</button>
+        </div>
+        <input type="hidden" id="inputMode" name="input_mode" value="linkedin" />
+
+        <!-- Tab 1: LinkedIn URLs -->
+        <div id="linkedinInputWrap">
+          <label class="field-label" for="linkedinUrls">LinkedIn Job Search Link(s) — one per line</label>
+          <textarea
+            id="linkedinUrls"
+            name="linkedin_urls"
+            placeholder="Paste your LinkedIn job search link(s) here, e.g.:&#10;https://www.linkedin.com/jobs/search/?keywords=Program+Manager&amp;location=Costa+Rica&amp;f_TPR=r86400"
+          ></textarea>
+          <div style="margin-top: 12px;">
+            <label class="field-label" for="locationFilter">Country / Location Guard (optional)</label>
+            <input
+              type="text"
+              id="locationFilter"
+              name="location_filter"
+              placeholder="e.g. Costa Rica — forces LinkedIn to return jobs only in this country/area"
+            />
+          </div>
+          <div class="hint">Tip: Works with public LinkedIn search URLs, multi-location URLs, and individual job links (no LinkedIn login needed).</div>
+        </div>
+
+        <!-- Tab 2: Search LinkedIn by Keywords -->
+        <div id="keywordsInputWrap" style="display:none;">
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="searchKeywords">Job Title or Keywords *</label>
+              <input
+                type="text"
+                id="searchKeywords"
+                name="search_keywords"
+                placeholder="e.g. Program Manager, Data Analyst, Project Manager"
+              />
+            </div>
+            <div>
+              <label class="field-label" for="searchLocation">Country or City *</label>
+              <input
+                type="text"
+                id="searchLocation"
+                name="search_location"
+                placeholder="e.g. Costa Rica, United States, Madrid"
+              />
+            </div>
+            <div>
+              <label class="field-label" for="searchTimeFilter">Date Posted</label>
+              <select id="searchTimeFilter" name="search_time_filter">
+                <option value="">Any time</option>
+                <option value="r86400">Past 24 hours</option>
+                <option value="r604800" selected>Past week</option>
+                <option value="r2592000">Past month</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="searchWorkMode">Work Mode on LinkedIn</label>
+              <select id="searchWorkMode" name="search_work_mode">
+                <option value="">Any work mode</option>
+                <option value="2">Remote only</option>
+                <option value="3">Hybrid only</option>
+                <option value="2,3">Remote or Hybrid</option>
+                <option value="1">On-site only</option>
+              </select>
+            </div>
+          </div>
+          <div class="hint">We'll automatically search LinkedIn using these criteria—no need to copy any URL.</div>
+        </div>
+
+        <!-- Tab 3: Paste Specific Job Descriptions (Last Option) -->
+        <div id="manualInputWrap" style="display:none;">
+          <label class="field-label" for="manualJobsText">Specific Job Description(s)</label>
+          <textarea
+            id="manualJobsText"
+            name="manual_jobs_text"
+            placeholder="Title: Senior Data Analyst&#10;Company: Acme Corp&#10;Location: Remote&#10;URL: https://...&#10;&#10;Paste full job description here...&#10;&#10;---&#10;&#10;Separate multiple jobs with a line containing ---"
+          ></textarea>
+          <div class="hint">Ideal for evaluating specific roles from any company career page or job board.</div>
+        </div>
+      </section>
+
+      <!-- STEP 3: FILTERS & SCORING -->
+      <section class="step-card" id="step3Card">
+        <div class="step-header">
+          <div class="step-heading">
+            <div class="step-badge-num">3</div>
+            <h2>Apply Filters &amp; Scoring Preferences</h2>
+          </div>
+          <span class="req-tag completed" id="step3Tag">Ready</span>
+        </div>
+        <p class="step-desc">
+          Customize how results are written, which roles should be automatically filtered out, and whether you want extra priority points for remote, hybrid, or specific locations.
+        </p>
+
+        <!-- 3A. Report Settings -->
+        <div class="sub-block">
+          <div class="sub-block-title">⚙️ Report Settings</div>
+          <div class="sub-block-sub">Choose the language for the analysis report and how many positions to evaluate per link.</div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="language">Report Language</label>
+              <select id="language" name="language">
+                <option value="en">English</option>
+                <option value="es">Español</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="maxJobs">Max Jobs per Link (1–200)</label>
+              <input type="number" id="maxJobs" name="max_jobs" value="25" min="1" max="200" />
+            </div>
+          </div>
+          <label class="toggle-row">
+            <input type="checkbox" id="useJobCache" checked />
+            <span>⚡ Reuse previously analyzed jobs for this CV (instantly loads matching jobs from browser memory &amp; only evaluates new ones)</span>
+          </label>
+        </div>
+
+        <!-- 3B. Strict Filters -->
+        <div class="sub-block">
+          <div class="sub-block-title">🚫 Strict Filters</div>
+          <div class="sub-block-sub">
+            Select any non-negotiable rules below. If a job breaks a strict filter, its score is capped at <strong>≤ 45%</strong> and marked <strong>Discard</strong> so you don't waste time on it.
+          </div>
+          <div class="preset-chips" id="strictFiltersWrap"></div>
+          <div class="hint" style="margin-top: 10px;">
+            Note: Jobs mentioning a Bachelor's degree together with <em>"or equivalent professional experience"</em> are automatically treated as flexible (not discarded).
+          </div>
+          <div style="margin-top: 14px;">
+            <label class="field-label" for="customNotes">Additional Custom Rules or Preferences (optional)</label>
+            <input
+              type="text"
+              id="customNotes"
+              name="custom_notes"
+              placeholder="e.g. Open to transitioning into Data Analytics; avoid pure sales quota roles."
+            />
+          </div>
+        </div>
+
+        <!-- 3C. Priority Boosts (Bonuses Explained Clearly) -->
+        <div class="sub-block">
+          <div class="sub-block-title">⭐ Priority Boosts (Optional Bonus Points)</div>
+          <div class="explainer-box">
+            <strong>How Affinity % works:</strong> Every job starts with a <strong>0–100% base match score</strong> calculated purely from your CV
+            (<strong>80%+</strong> = Top Fit, <strong>70–79%</strong> = Worth Applying, <strong>&lt;70%</strong> = Discard).
+            <br />
+            <strong>What boosts do:</strong> Add optional bonus points on top of the base score (capped at 100%) so your preferred city or work mode rises to the top of your list. Boosts are <strong>never</strong> applied to discarded jobs.
+          </div>
+
+          <div class="grid-4">
+            <div>
+              <label class="field-label" for="preferredLocation">Preferred City / Area (optional)</label>
+              <input type="text" id="preferredLocation" name="preferred_location" placeholder="e.g. Heredia, San Jose" />
+            </div>
+            <div>
+              <label class="field-label" for="locationBonus">Location Boost (+0 to +15)</label>
+              <input type="number" id="locationBonus" name="location_bonus" value="0" min="0" max="15" />
+            </div>
+            <div>
+              <label class="field-label" for="remoteBonus">Fully Remote Boost (+0 to +15)</label>
+              <input type="number" id="remoteBonus" name="remote_bonus" value="0" min="0" max="15" />
+            </div>
+            <div>
+              <label class="field-label" for="hybridBonus">Hybrid Boost (+0 to +15)</label>
+              <input type="number" id="hybridBonus" name="hybrid_bonus" value="0" min="0" max="15" />
+            </div>
+          </div>
+
+          <div class="live-example" id="bonusLiveExample">
+            Live example: No boosts active — jobs will be ranked purely by their 0–100% CV match score.
+          </div>
+        </div>
+      </section>
+
+      <!-- Launch CTA -->
+      <div class="launch-bar">
+        <div class="readiness-text" id="readinessText">Complete Step 1 (Upload CV) and Step 2 (Choose Jobs) to start.</div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button type="button" id="stopBtn" class="btn btn-danger" style="display:none;">⏹ Stop Analysis</button>
+          <button type="submit" id="submitBtn" class="btn btn-primary">✨ Analyze Jobs</button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Live Progress -->
+    <div class="step-card" id="progressCard">
+      <div class="progress-header">
+        <span id="progressLabel">Starting analysis...</span>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span id="progressCount">0%</span>
+          <button type="button" id="stopBtnInline" class="btn btn-danger" style="padding:6px 12px; font-size:12px; display:none;">⏹ Stop</button>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="live-log" id="liveLog"></div>
+    </div>
+
+    <!-- Results Dashboard -->
+    <section id="resultsSection">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="step-card">
+        <div class="toolbar">
+          <div class="filters">
+            <input type="text" id="searchFilter" placeholder="Search title, company, observations..." />
+            <select id="recFilter">
+              <option value="all">All Recommendations</option>
+              <option value="Apply with Tailored CV">Apply with Tailored CV</option>
+              <option value="Apply with Master CV">Apply with Master CV</option>
+              <option value="Optional (Below Experience)">Optional (Below Experience)</option>
+              <option value="Discard">Discard</option>
+            </select>
+            <select id="minScoreFilter">
+              <option value="0">Any Affinity</option>
+              <option value="80">80%+ (Top Fit)</option>
+              <option value="70">70%+ (Worth Applying)</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" id="downloadExcelBtn" class="btn btn-green">⬇ Download Excel (.xlsx)</button>
+            <button type="button" id="copySheetsBtn" class="btn btn-secondary">📋 Copy for Google Sheets</button>
+          </div>
+        </div>
+        <div id="exportStatus" class="export-status"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Affinity</th>
+                <th>Recommendation</th>
+                <th>Role &amp; Company</th>
+                <th id="obsColHeader">Observations</th>
+                <th>Location &amp; Mode</th>
+                <th>Link</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTbody"></tbody>
+          </table>
+        </div>
+        <div class="hint" style="margin-top:10px;">Click any row to view detailed sub-scores, strengths, gaps, CV advice, and ATS keywords.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_CVS_KEY = "ja_saved_cvs_v1";
+    const STORAGE_JOBS_KEY = "ja_job_cache_v1";
+    const MAX_SAVED_CVS = 5;
+    const MAX_CACHED_JOBS_PER_CV = 300;
+
+    let allResults = [];
+    let lastSummary = null;
+    let lastLanguage = "en";
+    let strictFilters = [];
+    let activeSavedCvHash = null; // When user selects a saved CV instead of uploading a file
+    let currentAbortController = null;
+    let isRunning = false;
+
+    const errorAlert = document.getElementById("errorAlert");
+    const warnAlert = document.getElementById("warnAlert");
+    const exportStatus = document.getElementById("exportStatus");
+    const obsColHeader = document.getElementById("obsColHeader");
+
+    const step1Card = document.getElementById("step1Card");
+    const step2Card = document.getElementById("step2Card");
+    const step1Tag = document.getElementById("step1Tag");
+    const step2Tag = document.getElementById("step2Tag");
+    const step3Tag = document.getElementById("step3Tag");
+
+    const stepper1 = document.getElementById("stepper1");
+    const stepper2 = document.getElementById("stepper2");
+    const stepper3 = document.getElementById("stepper3");
+    const stepper1Circle = document.getElementById("stepper1Circle");
+    const stepper2Circle = document.getElementById("stepper2Circle");
+    const stepper3Circle = document.getElementById("stepper3Circle");
+    const stepper1Sub = document.getElementById("stepper1Sub");
+    const stepper2Sub = document.getElementById("stepper2Sub");
+    const stepper3Sub = document.getElementById("stepper3Sub");
+
+    const dropzone = document.getElementById("dropzone");
+    const cvFileInput = document.getElementById("cvFile");
+    const fileSelectedBadge = document.getElementById("fileSelectedBadge");
+    const savedCvsBox = document.getElementById("savedCvsBox");
+    const savedCvList = document.getElementById("savedCvList");
+    const clearAllMemoryBtn = document.getElementById("clearAllMemoryBtn");
+    const useJobCacheEl = document.getElementById("useJobCache");
+
+    const inputMode = document.getElementById("inputMode");
+    const linkedinWrap = document.getElementById("linkedinInputWrap");
+    const keywordsWrap = document.getElementById("keywordsInputWrap");
+    const manualWrap = document.getElementById("manualInputWrap");
+
+    const linkedinUrls = document.getElementById("linkedinUrls");
+    const searchKeywords = document.getElementById("searchKeywords");
+    const searchLocation = document.getElementById("searchLocation");
+    const manualJobsText = document.getElementById("manualJobsText");
+
+    const preferredLocation = document.getElementById("preferredLocation");
+    const locationBonus = document.getElementById("locationBonus");
+    const remoteBonus = document.getElementById("remoteBonus");
+    const hybridBonus = document.getElementById("hybridBonus");
+    const bonusLiveExample = document.getElementById("bonusLiveExample");
+    const readinessText = document.getElementById("readinessText");
+
+    const analyzeForm = document.getElementById("analyzeForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const stopBtnInline = document.getElementById("stopBtnInline");
+    const progressCard = document.getElementById("progressCard");
+    const progressLabel = document.getElementById("progressLabel");
+    const progressCount = document.getElementById("progressCount");
+    const progressFill = document.getElementById("progressFill");
+    const liveLog = document.getElementById("liveLog");
+    const resultsSection = document.getElementById("resultsSection");
+    const kpiGrid = document.getElementById("kpiGrid");
+    const resultsTbody = document.getElementById("resultsTbody");
+    const downloadExcelBtn = document.getElementById("downloadExcelBtn");
+    const copySheetsBtn = document.getElementById("copySheetsBtn");
+
+    // --- Browser Local Memory Helpers (Private to this user's device) ---
+    function loadSavedCvs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_CVS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function persistSavedCvs(list) {
+      try {
+        localStorage.setItem(STORAGE_CVS_KEY, JSON.stringify(list.slice(0, MAX_SAVED_CVS)));
+      } catch {
+        // Ignore storage quota errors gracefully
+      }
+    }
+
+    function loadJobCacheAll() {
+      try {
+        const raw = localStorage.getItem(STORAGE_JOBS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function persistJobCacheAll(cacheObj) {
+      try {
+        localStorage.setItem(STORAGE_JOBS_KEY, JSON.stringify(cacheObj));
+      } catch {
+        // If browser storage gets tight, prune oldest half of cached jobs per CV
+        try {
+          for (const hash of Object.keys(cacheObj)) {
+            const entries = Object.entries(cacheObj[hash] || {})
+              .sort((a, b) => (b[1].saved_at || 0) - (a[1].saved_at || 0))
+              .slice(0, 80);
+            cacheObj[hash] = Object.fromEntries(entries);
+          }
+          localStorage.setItem(STORAGE_JOBS_KEY, JSON.stringify(cacheObj));
+        } catch {}
+      }
+    }
+
+    function getSavedCvByHash(hash) {
+      if (!hash) return null;
+      return loadSavedCvs().find(c => c.cv_hash === hash) || null;
+    }
+
+    function upsertSavedCv({ cv_hash, filename, cv_text, char_count }) {
+      const list = loadSavedCvs().filter(c => c.cv_hash !== cv_hash);
+      list.unshift({
+        cv_hash,
+        filename,
+        cv_text,
+        char_count: char_count || cv_text.length,
+        updated_at: Date.now(),
+      });
+      persistSavedCvs(list);
+      activeSavedCvHash = cv_hash;
+      renderSavedCvs();
+    }
+
+    function getCurrentFilterSignature() {
+      const lang = document.getElementById("language").value || "en";
+      const presets = Array.from(
+        document.querySelectorAll('input[name="dealbreaker_presets"]:checked')
+      ).map(el => el.value).sort().join(",");
+      const notes = (document.getElementById("customNotes").value || "").trim().toLowerCase();
+      const prefLoc = (preferredLocation.value || "").trim().toLowerCase();
+      const lB = prefLoc ? Number(locationBonus.value || 0) : 0;
+      const rB = Number(remoteBonus.value || 0);
+      const hB = Number(hybridBonus.value || 0);
+      return `${lang}|${presets}|${notes}|${prefLoc}:${lB}|r:${rB}|h:${hB}`;
+    }
+
+    function saveJobsToCvCache(cvHash, jobsList, filterSig, language) {
+      if (!cvHash || !jobsList || !jobsList.length) return;
+      const allCache = loadJobCacheAll();
+      const cvMap = allCache[cvHash] || {};
+      const now = Date.now();
+      for (const job of jobsList) {
+        if (!job || !job.job_id) continue;
+        // Strip large raw job description to keep browser storage tiny & fast
+        const compact = { ...job, description: "", _filter_sig: filterSig, _language: language, saved_at: now };
+        delete compact._from_cache;
+        cvMap[job.job_id] = compact;
+      }
+      const entries = Object.entries(cvMap)
+        .sort((a, b) => (b[1].saved_at || 0) - (a[1].saved_at || 0))
+        .slice(0, MAX_CACHED_JOBS_PER_CV);
+      allCache[cvHash] = Object.fromEntries(entries);
+      persistJobCacheAll(allCache);
+      renderSavedCvs();
+    }
+
+    function getCachedJobsForCv(cvHash, filterSig = null) {
+      if (!cvHash) return [];
+      const cvMap = loadJobCacheAll()[cvHash] || {};
+      return Object.values(cvMap)
+        .filter(item => !filterSig || item._filter_sig === filterSig)
+        .sort((a, b) => (b.affinity_score || 0) - (a.affinity_score || 0));
+    }
+
+    function computeSummaryFromResults(resultsList, elapsedSeconds = 0) {
+      const total = resultsList.length;
+      return {
+        total_scraped: total,
+        total_analyzed: total,
+        skipped_short: 0,
+        failed: 0,
+        apply_tailored: resultsList.filter(r => r.recommendation_code === "Apply with Tailored CV").length,
+        apply_master: resultsList.filter(r => r.recommendation_code === "Apply with Master CV").length,
+        optional_below_exp: resultsList.filter(r => r.recommendation_code === "Optional (Below Experience)").length,
+        discard: resultsList.filter(r => r.recommendation_code === "Discard").length,
+        avg_affinity: total
+          ? Math.round((resultsList.reduce((acc, r) => acc + r.affinity_score, 0) / total) * 10) / 10
+          : 0,
+        elapsed_seconds: elapsedSeconds,
+        providers_used: {},
+      };
+    }
+
+    function viewSavedJobsForCv(cvHash) {
+      const cv = getSavedCvByHash(cvHash);
+      const cached = getCachedJobsForCv(cvHash, null).map(j => ({ ...j, _from_cache: true }));
+      if (!cached.length) {
+        showAlert(warnAlert, "No previously analyzed jobs saved for this CV yet.");
+        return;
+      }
+      activeSavedCvHash = cvHash;
+      cvFileInput.value = "";
+      updateFileBadge();
+      renderSavedCvs();
+
+      allResults = cached;
+      lastLanguage = cached[0]._language || document.getElementById("language").value || "en";
+      lastSummary = computeSummaryFromResults(allResults, 0);
+      showAlert(errorAlert, "");
+      showAlert(warnAlert, "");
+      showExportStatus("info", `📂 Loaded <strong>${cached.length}</strong> previously analyzed job(s) for <strong>${escapeHtml(cv ? cv.filename : "saved CV")}</strong> from browser memory.`);
+      renderKpis(lastSummary);
+      resultsSection.style.display = "block";
+      renderTable();
+      resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function deleteSavedCv(cvHash) {
+      const list = loadSavedCvs().filter(c => c.cv_hash !== cvHash);
+      persistSavedCvs(list);
+      const allCache = loadJobCacheAll();
+      delete allCache[cvHash];
+      persistJobCacheAll(allCache);
+      if (activeSavedCvHash === cvHash) {
+        activeSavedCvHash = null;
+        updateFileBadge();
+      }
+      renderSavedCvs();
+      updateStepperAndReadiness();
+    }
+
+    function renderSavedCvs() {
+      const cvs = loadSavedCvs();
+      if (!cvs.length) {
+        savedCvsBox.classList.remove("show");
+        savedCvList.innerHTML = "";
+        return;
+      }
+      savedCvsBox.classList.add("show");
+      const allCache = loadJobCacheAll();
+      savedCvList.innerHTML = cvs.map(cv => {
+        const count = Object.keys(allCache[cv.cv_hash] || {}).length;
+        const isSel = activeSavedCvHash === cv.cv_hash && !(cvFileInput.files && cvFileInput.files.length);
+        return `
+          <div class="saved-cv-card ${isSel ? "selected" : ""}" data-hash="${escapeHtml(cv.cv_hash)}">
+            <div>
+              <div class="saved-cv-name">${isSel ? "✓ " : "📄 "}${escapeHtml(cv.filename)}</div>
+              <div class="saved-cv-meta">${(cv.char_count || 0).toLocaleString()} chars • ${count} job${count === 1 ? "" : "s"} cached</div>
+            </div>
+            <div class="saved-cv-actions">
+              ${count > 0 ? `<button type="button" class="mini-btn view-saved-btn" data-hash="${escapeHtml(cv.cv_hash)}">View (${count})</button>` : ""}
+              <button type="button" class="mini-del del-saved-btn" data-hash="${escapeHtml(cv.cv_hash)}" title="Remove from this browser">&times;</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      savedCvList.querySelectorAll(".saved-cv-card").forEach(card => {
+        card.addEventListener("click", () => {
+          activeSavedCvHash = card.dataset.hash;
+          cvFileInput.value = "";
+          updateFileBadge();
+          renderSavedCvs();
+        });
+      });
+      savedCvList.querySelectorAll(".view-saved-btn").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          viewSavedJobsForCv(btn.dataset.hash);
+        });
+      });
+      savedCvList.querySelectorAll(".del-saved-btn").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          deleteSavedCv(btn.dataset.hash);
+        });
+      });
+    }
+
+    clearAllMemoryBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_CVS_KEY);
+      localStorage.removeItem(STORAGE_JOBS_KEY);
+      activeSavedCvHash = null;
+      updateFileBadge();
+      renderSavedCvs();
+      updateStepperAndReadiness();
+    });
+
+    function showAlert(el, msg) {
+      if (!msg) { el.classList.remove("show"); el.innerHTML = ""; return; }
+      el.innerHTML = msg;
+      el.classList.add("show");
+    }
+
+    function showExportStatus(kind, htmlMsg) {
+      if (!htmlMsg) {
+        exportStatus.className = "export-status";
+        exportStatus.innerHTML = "";
+        return;
+      }
+      exportStatus.className = `export-status show ${kind}`;
+      exportStatus.innerHTML = htmlMsg;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function isStep1Complete() {
+      const hasFile = cvFileInput.files && cvFileInput.files.length > 0;
+      const hasSaved = Boolean(activeSavedCvHash && getSavedCvByHash(activeSavedCvHash));
+      return hasFile || hasSaved;
+    }
+
+    function getActiveCvDisplayName() {
+      if (cvFileInput.files && cvFileInput.files.length > 0) return cvFileInput.files[0].name;
+      const saved = getSavedCvByHash(activeSavedCvHash);
+      return saved ? `${saved.filename} (saved)` : "";
+    }
+
+    function isStep2Complete() {
+      const mode = inputMode.value;
+      if (mode === "linkedin") return linkedinUrls.value.trim().length > 0;
+      if (mode === "keywords") return searchKeywords.value.trim().length > 0 && searchLocation.value.trim().length > 0;
+      return manualJobsText.value.trim().length > 0;
+    }
+
+    function updateStepperAndReadiness() {
+      const s1 = isStep1Complete();
+      const s2 = isStep2Complete();
+      const checkedFilters = document.querySelectorAll('input[name="dealbreaker_presets"]:checked').length;
+
+      step1Card.classList.remove("invalid");
+      step2Card.classList.remove("invalid");
+
+      stepper1.className = "step-pill " + (s1 ? "done" : "active-highlight");
+      stepper1Circle.textContent = s1 ? "✓" : "1";
+      stepper1Sub.textContent = s1 ? getActiveCvDisplayName() : "Required — PDF, DOCX, or TXT";
+      step1Tag.textContent = s1 ? "✓ Ready" : "Required";
+      step1Tag.className = "req-tag" + (s1 ? " completed" : "");
+
+      stepper2.className = "step-pill " + (s2 ? "done" : (s1 ? "active-highlight" : ""));
+      stepper2Circle.textContent = s2 ? "✓" : "2";
+      if (s2) {
+        stepper2Sub.textContent =
+          inputMode.value === "linkedin" ? "LinkedIn URL(s) ready" :
+          inputMode.value === "keywords" ? `${searchKeywords.value.trim()} (${searchLocation.value.trim()})` :
+          "Job descriptions pasted";
+      } else {
+        stepper2Sub.textContent = "Required — LinkedIn link, keywords, or text";
+      }
+      step2Tag.textContent = s2 ? "✓ Ready" : "Required";
+      step2Tag.className = "req-tag" + (s2 ? " completed" : "");
+
+      stepper3.className = "step-pill " + (s1 && s2 ? "done" : "");
+      stepper3Circle.textContent = s1 && s2 ? "✓" : "3";
+      const boostsActive =
+        (preferredLocation.value.trim() && Number(locationBonus.value || 0) > 0 ? 1 : 0) +
+        (Number(remoteBonus.value || 0) > 0 ? 1 : 0) +
+        (Number(hybridBonus.value || 0) > 0 ? 1 : 0);
+      stepper3Sub.textContent = `${checkedFilters} strict filter${checkedFilters === 1 ? "" : "s"} • ${boostsActive} boost${boostsActive === 1 ? "" : "s"}`;
+      step3Tag.textContent = checkedFilters > 0 || boostsActive > 0
+        ? `${checkedFilters} filter${checkedFilters === 1 ? "" : "s"} • ${boostsActive} boost${boostsActive === 1 ? "" : "s"}`
+        : "Default rules";
+
+      if (s1 && s2) {
+        readinessText.textContent = "✓ All required steps complete — ready to analyze!";
+        readinessText.className = "readiness-text ready";
+      } else if (!s1 && !s2) {
+        readinessText.textContent = "Complete Step 1 (Upload CV) and Step 2 (Choose Jobs) to start.";
+        readinessText.className = "readiness-text";
+      } else if (!s1) {
+        readinessText.textContent = "Almost ready — please upload your CV in Step 1.";
+        readinessText.className = "readiness-text";
+      } else {
+        readinessText.textContent =
+          inputMode.value === "keywords"
+            ? "Almost ready — enter both Job Keywords and Country/City in Step 2."
+            : "Almost ready — add your LinkedIn link or job description in Step 2.";
+        readinessText.className = "readiness-text";
+      }
+    }
+
+    function updateBonusLiveExample() {
+      const loc = preferredLocation.value.trim();
+      const lPts = loc ? Math.max(0, Math.min(15, Number(locationBonus.value || 0))) : 0;
+      const rPts = Math.max(0, Math.min(15, Number(remoteBonus.value || 0)));
+      const hPts = Math.max(0, Math.min(15, Number(hybridBonus.value || 0)));
+
+      if (lPts === 0 && rPts === 0 && hPts === 0) {
+        bonusLiveExample.innerHTML =
+          "Live example: No boosts active — every job is ranked purely by its 0–100% CV match score.";
+        return;
+      }
+
+      const base = 76;
+      const parts = [];
+      let total = base;
+      if (lPts > 0) {
+        parts.push(`+${lPts} (${escapeHtml(loc)})`);
+        total += lPts;
+      }
+      if (rPts > 0) {
+        parts.push(`+${rPts} (Remote)`);
+        total += rPts;
+      } else if (hPts > 0) {
+        parts.push(`+${hPts} (Hybrid)`);
+        total += hPts;
+      }
+      total = Math.min(100, total);
+      const hybridExtra = rPts > 0 && hPts > 0
+        ? ` &nbsp;|&nbsp; Or if Hybrid: ${Math.min(100, base + lPts + hPts)}%`
+        : "";
+      bonusLiveExample.innerHTML =
+        `Live example: A 76% base CV match${loc ? ` in ${escapeHtml(loc)}` : ""} (${rPts > 0 ? "Remote" : (hPts > 0 ? "Hybrid" : "On-site")}) &rarr; ` +
+        `76% ${parts.join(" ")} = <strong>${total}%</strong>${hybridExtra}`;
+    }
+
+    function renderStrictFilters() {
+      const wrap = document.getElementById("strictFiltersWrap");
+      if (!wrap) return;
+      const lang = document.getElementById("language").value;
+      const checkedSet = new Set(
+        Array.from(wrap.querySelectorAll('input[name="dealbreaker_presets"]:checked')).map(el => el.value)
+      );
+      wrap.innerHTML = strictFilters.map(p => {
+        const label = lang === "es" ? p.label_es : p.label_en;
+        const checked = checkedSet.has(p.id) ? "checked" : "";
+        return `
+          <label class="preset-chip">
+            <input type="checkbox" name="dealbreaker_presets" value="${escapeHtml(p.id)}" ${checked} />
+            <span>${escapeHtml(label)}</span>
+          </label>
+        `;
+      }).join("");
+      wrap.querySelectorAll('input[name="dealbreaker_presets"]').forEach(cb => {
+        cb.addEventListener("change", updateStepperAndReadiness);
+      });
+      updateStepperAndReadiness();
+    }
+
+    async function loadConfig() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        strictFilters = data.strict_filters || data.dealbreaker_presets || [];
+        renderStrictFilters();
+        if (!data.ai_ready) {
+          showAlert(errorAlert, "The server is not configured with an analysis API key yet. Please add at least one key in <code>.env</code>.");
+        }
+      } catch (e) {
+        // Keep UI usable even if status probe fails briefly
+      }
+    }
+
+    // Drag & drop upload
+    dropzone.addEventListener("click", () => cvFileInput.click());
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) {
+        cvFileInput.files = e.dataTransfer.files;
+        updateFileBadge();
+      }
+    });
+    cvFileInput.addEventListener("change", updateFileBadge);
+
+    function updateFileBadge() {
+      const f = cvFileInput.files[0];
+      if (f) {
+        activeSavedCvHash = null;
+        fileSelectedBadge.textContent = `✓ ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+        fileSelectedBadge.style.display = "inline-flex";
+        dropzone.classList.add("has-file");
+        renderSavedCvs();
+      } else if (activeSavedCvHash && getSavedCvByHash(activeSavedCvHash)) {
+        const saved = getSavedCvByHash(activeSavedCvHash);
+        fileSelectedBadge.textContent = `✓ Using saved CV: ${saved.filename}`;
+        fileSelectedBadge.style.display = "inline-flex";
+        dropzone.classList.add("has-file");
+      } else {
+        fileSelectedBadge.style.display = "none";
+        dropzone.classList.remove("has-file");
+      }
+      updateStepperAndReadiness();
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const mode = btn.dataset.mode;
+        inputMode.value = mode;
+        linkedinWrap.style.display = mode === "linkedin" ? "block" : "none";
+        keywordsWrap.style.display = mode === "keywords" ? "block" : "none";
+        manualWrap.style.display = mode === "manual" ? "block" : "none";
+        updateStepperAndReadiness();
+      });
+    });
+
+    // Live listeners
+    [linkedinUrls, searchKeywords, searchLocation, manualJobsText].forEach(el => {
+      el.addEventListener("input", updateStepperAndReadiness);
+    });
+    [preferredLocation, locationBonus, remoteBonus, hybridBonus].forEach(el => {
+      el.addEventListener("input", () => {
+        updateBonusLiveExample();
+        updateStepperAndReadiness();
+      });
+    });
+    // Helpful default: when user types a preferred city while locationBonus is 0, suggest 5 automatically
+    preferredLocation.addEventListener("change", () => {
+      if (preferredLocation.value.trim() && Number(locationBonus.value || 0) === 0) {
+        locationBonus.value = "5";
+        updateBonusLiveExample();
+        updateStepperAndReadiness();
+      }
+    });
+    document.getElementById("language").addEventListener("change", renderStrictFilters);
+
+    function appendLog(msg) {
+      const div = document.createElement("div");
+      div.textContent = msg;
+      liveLog.prepend(div);
+    }
+
+    function renderKpis(summary) {
+      kpiGrid.innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">Analyzed Jobs</div>
+          <div class="kpi-value">${summary.total_analyzed}</div>
+          <div class="kpi-sub">${summary.elapsed_seconds}s total</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Apply (Tailored)</div>
+          <div class="kpi-value" style="color:#166534;">${summary.apply_tailored}</div>
+          <div class="kpi-sub">High-fit priority roles</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Apply (Master CV)</div>
+          <div class="kpi-value" style="color:#854d0e;">${summary.apply_master}</div>
+          <div class="kpi-sub">Good fit, ready as-is</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Below Exp (Optional)</div>
+          <div class="kpi-value" style="color:#1e40af;">${summary.optional_below_exp || 0}</div>
+          <div class="kpi-sub">Step-back / backup roles</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Average Affinity</div>
+          <div class="kpi-value">${summary.avg_affinity}%</div>
+          <div class="kpi-sub">Discarded: ${summary.discard}</div>
+        </div>
+      `;
+    }
+
+    function scoreClass(score) {
+      if (score >= 80) return "score-high";
+      if (score >= 70) return "score-mid";
+      return "score-low";
+    }
+
+    function recBadgeClass(code) {
+      if (code === "Apply with Tailored CV") return "badge-tailor";
+      if (code === "Apply with Master CV") return "badge-master";
+      if (code === "Optional (Below Experience)") return "badge-stepback";
+      return "badge-discard";
+    }
+
+    function renderTable() {
+      obsColHeader.textContent = lastLanguage === "es" ? "Observaciones" : "Observations";
+      const q = document.getElementById("searchFilter").value.trim().toLowerCase();
+      const rec = document.getElementById("recFilter").value;
+      const minScore = Number(document.getElementById("minScoreFilter").value || 0);
+
+      const filtered = allResults
+        .slice()
+        .sort((a, b) => b.affinity_score - a.affinity_score)
+        .filter(r => {
+          if (r.affinity_score < minScore) return false;
+          if (rec !== "all" && r.recommendation_code !== rec) return false;
+          if (q) {
+            const hay = `${r.title} ${r.company} ${r.location} ${r.observations || ""} ${(r.ats_keywords || []).join(" ")}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+      if (!filtered.length) {
+        resultsTbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:28px;">No jobs match the current filters.</td></tr>`;
+        return;
+      }
+
+      resultsTbody.innerHTML = filtered.map((r, idx) => {
+        const sub = r.subscores || {};
+        const bonusParts = [];
+        if (r.location_bonus_applied > 0) bonusParts.push(`+${r.location_bonus_applied} loc`);
+        if (r.work_mode_bonus_applied > 0) bonusParts.push(`+${r.work_mode_bonus_applied} mode`);
+        const bonusTxt = bonusParts.length
+          ? `<div style="font-size:11px;color:var(--primary);font-weight:600;margin-top:3px;">${bonusParts.join(" • ")}</div>`
+          : "";
+        const obsText = r.observations || `${r.candidate_fit_summary || ""} ${r.cv_action_note || ""}`.trim();
+        const cachedTag = r._from_cache ? `<div><span class="cached-tag">⚡ Cached</span></div>` : "";
+        const linkHtml = r.url
+          ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:var(--primary);font-weight:700;text-decoration:none;">Open ↗</a>`
+          : `<span style="color:var(--subtle);">—</span>`;
+
+        return `
+          <tr class="job-row" data-idx="${idx}">
+            <td><span class="score-pill ${scoreClass(r.affinity_score)}">${r.affinity_score}%</span>${bonusTxt}</td>
+            <td><span class="badge ${recBadgeClass(r.recommendation_code)}">${escapeHtml(r.recommendation_label)}</span>${cachedTag}</td>
+            <td>
+              <div style="font-weight:700;">${escapeHtml(r.title)}</div>
+              <div style="font-size:12.5px;color:var(--muted);">${escapeHtml(r.company)}</div>
+            </td>
+            <td class="obs-cell">${escapeHtml(obsText)}</td>
+            <td>
+              <div style="font-size:13px;">${escapeHtml(r.location)}</div>
+              <span class="badge badge-mode">${escapeHtml(r.work_mode)}</span>
+            </td>
+            <td>${linkHtml}</td>
+          </tr>
+          <tr class="detail-row" id="detail-${idx}">
+            <td colspan="6">
+              <div class="detail-box">
+                <div class="detail-section">
+                  <h4>Score Breakdown</h4>
+                  <div class="subscore-row"><span style="width:94px;">Skills (40%)</span><div class="subscore-bar"><span style="width:${sub.skills || 0}%"></span></div><strong>${sub.skills || 0}</strong></div>
+                  <div class="subscore-row"><span style="width:94px;">Reqs (30%)</span><div class="subscore-bar"><span style="width:${sub.requirements || 0}%"></span></div><strong>${sub.requirements || 0}</strong></div>
+                  <div class="subscore-row"><span style="width:94px;">Seniority (20%)</span><div class="subscore-bar"><span style="width:${sub.seniority || 0}%"></span></div><strong>${sub.seniority || 0}</strong></div>
+                  <div class="subscore-row"><span style="width:94px;">Evidence (10%)</span><div class="subscore-bar"><span style="width:${sub.evidence || 0}%"></span></div><strong>${sub.evidence || 0}</strong></div>
+                  <p style="margin-top:10px;color:var(--muted);"><strong>CV Language:</strong> ${escapeHtml(r.cv_language)} &nbsp;|&nbsp; <strong>Salary:</strong> ${escapeHtml(r.salary)}</p>
+                </div>
+                <div class="detail-section">
+                  <h4>Fit &amp; Action Advice</h4>
+                  <p><strong>Summary:</strong> ${escapeHtml(r.candidate_fit_summary)}</p>
+                  <p><strong>Action:</strong> ${escapeHtml(r.cv_action_note)}</p>
+                  <h4 style="margin-top:12px;">ATS Keywords</h4>
+                  <div class="kw-list">
+                    ${(r.ats_keywords || []).map(k => `<span class="kw-tag">${escapeHtml(k)}</span>`).join("")}
+                  </div>
+                </div>
+                <div class="detail-section">
+                  <h4>Strengths</h4>
+                  <ul>${(r.strengths || []).map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ul>
+                  <h4 style="margin-top:12px;">Gaps / Strict Filter Risks ${r.has_dealbreaker ? "⚠️" : ""}</h4>
+                  <ul>${(r.gaps_or_dealbreakers || []).map(g => `<li>${escapeHtml(g)}</li>`).join("")}</ul>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      document.querySelectorAll("tr.job-row").forEach(row => {
+        row.addEventListener("click", () => {
+          const detail = document.getElementById(`detail-${row.dataset.idx}`);
+          if (detail) detail.classList.toggle("open");
+        });
+      });
+    }
+
+    document.getElementById("searchFilter").addEventListener("input", renderTable);
+    document.getElementById("recFilter").addEventListener("change", renderTable);
+    document.getElementById("minScoreFilter").addEventListener("change", renderTable);
+
+    function buildExportPayload() {
+      const summary = lastSummary || {
+        total_scraped: allResults.length,
+        total_analyzed: allResults.length,
+        skipped_short: 0,
+        failed: 0,
+        apply_tailored: allResults.filter(r => r.recommendation_code === "Apply with Tailored CV").length,
+        apply_master: allResults.filter(r => r.recommendation_code === "Apply with Master CV").length,
+        optional_below_exp: allResults.filter(r => r.recommendation_code === "Optional (Below Experience)").length,
+        discard: allResults.filter(r => r.recommendation_code === "Discard").length,
+        avg_affinity: allResults.length
+          ? Math.round((allResults.reduce((acc, r) => acc + r.affinity_score, 0) / allResults.length) * 10) / 10
+          : 0,
+        elapsed_seconds: 0,
+        providers_used: {},
+      };
+      return { results: allResults, summary, language: lastLanguage };
+    }
+
+    downloadExcelBtn.addEventListener("click", async () => {
+      if (!allResults.length) {
+        showExportStatus("warn", "No analyzed jobs to export yet.");
+        return;
+      }
+      downloadExcelBtn.disabled = true;
+      downloadExcelBtn.textContent = "Generating Excel...";
+      showExportStatus("info", "Generating formatted Excel (.xlsx) workbook...");
+      try {
+        const res = await fetch("/api/export/excel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildExportPayload()),
+        });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.detail || `Excel export failed (HTTP ${res.status}).`);
+        }
+        const blob = await res.blob();
+        const disp = res.headers.get("Content-Disposition") || "";
+        const match = disp.match(/filename="?([^"]+)"?/i);
+        const filename = match ? match[1] : "job_affinity_results.xlsx";
+
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+        showExportStatus("success", `✓ Downloaded <strong>${escapeHtml(filename)}</strong> (${allResults.length} jobs).`);
+      } catch (err) {
+        showExportStatus("error", `Excel export error: ${escapeHtml(err.message)}`);
+      } finally {
+        downloadExcelBtn.disabled = false;
+        downloadExcelBtn.textContent = "⬇ Download Excel (.xlsx)";
+      }
+    });
+
+    function sanitizeTsvCell(val) {
+      return String(val == null ? "" : val).replace(/\t/g, " ").replace(/\r?\n/g, " ").trim();
+    }
+
+    function buildGoogleSheetsTsv() {
+      const isEs = lastLanguage === "es";
+      const headers = isEs
+        ? [
+            "Afinidad %", "Recomendación", "Título", "Empresa", "Observaciones",
+            "Ubicación", "Modalidad", "Idioma CV", "Salario", "Filtro Estricto",
+            "Desglose (S/R/N/M)", "Fortalezas", "Brechas o Riesgos",
+            "Keywords ATS", "Enlace Vacante",
+          ]
+        : [
+            "Affinity %", "Recommendation", "Job Title", "Company", "Observations",
+            "Location", "Work Mode", "CV Language", "Salary", "Strict Filter Hit",
+            "Breakdown (S/R/Sn/E)", "Strengths", "Gaps or Risks",
+            "ATS Keywords", "Job Link",
+          ];
+      const openLabel = isEs ? "Abrir vacante" : "Open job";
+      const yesStr = isEs ? "Sí" : "Yes";
+      const sorted = allResults.slice().sort((a, b) => b.affinity_score - a.affinity_score);
+      const lines = [headers.join("\t")];
+      for (const r of sorted) {
+        const sub = r.subscores || {};
+        const breakdown = `${sub.skills ?? "-"}/${sub.requirements ?? "-"}/${sub.seniority ?? "-"}/${sub.evidence ?? "-"}`;
+        const obs = r.observations || `${r.candidate_fit_summary || ""} ${r.cv_action_note || ""}`.trim();
+        const linkFormula = r.url
+          ? `=HYPERLINK("${r.url.replace(/"/g, "%22")}", "${openLabel}")`
+          : "";
+        const row = [
+          `${r.affinity_score}%`,
+          r.recommendation_label,
+          r.title,
+          r.company,
+          obs,
+          r.location,
+          r.work_mode,
+          r.cv_language,
+          r.salary,
+          r.has_dealbreaker ? yesStr : "No",
+          breakdown,
+          (r.strengths || []).join(" | "),
+          (r.gaps_or_dealbreakers || []).join(" | "),
+          (r.ats_keywords || []).join(", "),
+          linkFormula,
+        ].map(sanitizeTsvCell);
+        lines.push(row.join("\t"));
+      }
+      return lines.join("\n");
+    }
+
+    copySheetsBtn.addEventListener("click", async () => {
+      if (!allResults.length) {
+        showExportStatus("warn", "No analyzed jobs to copy yet.");
+        return;
+      }
+      try {
+        const tsv = buildGoogleSheetsTsv();
+        await navigator.clipboard.writeText(tsv);
+        showExportStatus(
+          "success",
+          `✓ Copied <strong>${allResults.length}</strong> job rows! Click <a href="https://sheets.new" target="_blank" rel="noopener" style="font-weight:700;color:#166534;">Open sheets.new ↗</a> and press <strong>Ctrl + V</strong> in cell A1.`
+        );
+      } catch (err) {
+        showExportStatus("error", `Could not copy to clipboard: ${escapeHtml(err.message)}. Use Download Excel (.xlsx) instead.`);
+      }
+    });
+
+    function setRunningUI(running) {
+      isRunning = running;
+      submitBtn.disabled = running;
+      submitBtn.textContent = running ? "Analyzing..." : "✨ Analyze Jobs";
+      stopBtn.style.display = running ? "inline-flex" : "none";
+      stopBtnInline.style.display = running ? "inline-flex" : "none";
+    }
+
+    function handleStopAnalysis() {
+      if (currentAbortController && isRunning) {
+        currentAbortController.abort();
+      }
+    }
+    stopBtn.addEventListener("click", handleStopAnalysis);
+    stopBtnInline.addEventListener("click", handleStopAnalysis);
+
+    analyzeForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      showAlert(errorAlert, "");
+      showAlert(warnAlert, "");
+      showExportStatus("", "");
+
+      if (!isStep1Complete()) {
+        step1Card.classList.add("invalid");
+        step1Card.scrollIntoView({ behavior: "smooth", block: "center" });
+        showAlert(errorAlert, "Step 1 is required: please upload your CV or select a saved CV.");
+        return;
+      }
+      if (!isStep2Complete()) {
+        step2Card.classList.add("invalid");
+        step2Card.scrollIntoView({ behavior: "smooth", block: "center" });
+        const msg = inputMode.value === "keywords"
+          ? "Step 2 is required: please enter both Job Title/Keywords and Country/City."
+          : "Step 2 is required: please paste a LinkedIn link or job description.";
+        showAlert(errorAlert, msg);
+        return;
+      }
+
+      const formData = new FormData(analyzeForm);
+      const usingSavedCv = !(cvFileInput.files && cvFileInput.files.length > 0) && activeSavedCvHash;
+      let runCvHash = activeSavedCvHash;
+      const runFilterSig = getCurrentFilterSignature();
+      const cachedLookup = {};
+
+      if (usingSavedCv) {
+        const saved = getSavedCvByHash(activeSavedCvHash);
+        formData.delete("cv_file");
+        formData.set("cv_text_cached", saved.cv_text);
+        formData.set("cv_filename", saved.filename);
+      }
+
+      // Send previously analyzed job IDs for this CV (matching current filters/language/boosts)
+      if (useJobCacheEl.checked && runCvHash) {
+        const matchingCached = getCachedJobsForCv(runCvHash, runFilterSig);
+        if (matchingCached.length) {
+          for (const item of matchingCached) {
+            cachedLookup[item.job_id] = { ...item, _from_cache: true };
+          }
+          formData.set("cached_job_ids", JSON.stringify(Object.keys(cachedLookup)));
+        }
+      }
+
+      allResults = [];
+      lastSummary = null;
+      lastLanguage = document.getElementById("language").value || "en";
+      liveLog.innerHTML = "";
+      progressFill.style.width = "4%";
+      progressCount.textContent = "Starting...";
+      progressLabel.textContent = "Preparing CV & collecting jobs...";
+      progressCard.style.display = "block";
+      resultsSection.style.display = "none";
+      currentAbortController = new AbortController();
+      setRunningUI(true);
+      progressCard.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      const runStartedAt = performance.now();
+
+      try {
+        const response = await fetch("/api/analyze/stream", {
+          method: "POST",
+          body: formData,
+          signal: currentAbortController.signal,
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.detail || `Server returned HTTP ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const chunks = buffer.split("\n\n");
+          buffer = chunks.pop() || "";
+
+          for (const chunk of chunks) {
+            const line = chunk.trim();
+            if (!line.startsWith("data:")) continue;
+            const event = JSON.parse(line.slice(5).trim());
+
+            if (event.type === "cv_parsed") {
+              runCvHash = event.cv_hash;
+              upsertSavedCv(event);
+            } else if (event.type === "cache_hits") {
+              const hitJobs = (event.job_ids || [])
+                .map(id => cachedLookup[id])
+                .filter(Boolean);
+              if (hitJobs.length) {
+                for (const hj of hitJobs) {
+                  if (!allResults.some(r => r.job_id === hj.job_id)) {
+                    allResults.push(hj);
+                  }
+                }
+                appendLog(`⚡ Loaded ${hitJobs.length} previously analyzed job(s) from cache.`);
+                resultsSection.style.display = "block";
+                renderTable();
+              }
+            } else if (event.type === "status") {
+              progressLabel.textContent = event.message;
+              appendLog(`• ${event.message}`);
+            } else if (event.type === "scraped") {
+              const pct = Math.round((event.completed / Math.max(1, event.total)) * 35);
+              progressFill.style.width = `${Math.max(8, pct)}%`;
+              progressCount.textContent = `Collected ${event.completed}/${event.total}`;
+              appendLog(`Collected: ${event.title} (${event.company})`);
+            } else if (event.type === "job_result") {
+              const job = event.job;
+              allResults = allResults.filter(r => r.job_id !== job.job_id);
+              allResults.push(job);
+              if (runCvHash) {
+                saveJobsToCvCache(runCvHash, [job], runFilterSig, lastLanguage);
+              }
+              const pct = 35 + Math.round((event.completed / Math.max(1, event.total)) * 65);
+              progressFill.style.width = `${pct}%`;
+              progressCount.textContent = `Evaluated ${event.completed}/${event.total}`;
+              progressLabel.textContent = `Evaluating new jobs (${event.completed}/${event.total})...`;
+              appendLog(`✓ [${job.affinity_score}%] ${job.title} — ${job.company}`);
+              resultsSection.style.display = "block";
+              renderTable();
+            } else if (event.type === "job_error") {
+              appendLog(`✗ Skipped: ${event.title}`);
+            } else if (event.type === "done") {
+              const newlyEvaluated = event.results || [];
+              lastLanguage = event.language || lastLanguage;
+              if (runCvHash && newlyEvaluated.length) {
+                saveJobsToCvCache(runCvHash, newlyEvaluated, runFilterSig, lastLanguage);
+              }
+              const mergedById = new Map();
+              for (const id of event.cached_job_ids || []) {
+                if (cachedLookup[id]) mergedById.set(id, cachedLookup[id]);
+              }
+              for (const r of newlyEvaluated) {
+                mergedById.set(r.job_id, r);
+              }
+              allResults = Array.from(mergedById.values()).sort((a, b) => b.affinity_score - a.affinity_score);
+              const elapsedSec = Math.round(((performance.now() - runStartedAt) / 1000) * 10) / 10;
+              lastSummary = computeSummaryFromResults(allResults, elapsedSec);
+
+              progressFill.style.width = "100%";
+              progressCount.textContent = "100%";
+              progressLabel.textContent = "Analysis complete!";
+              renderKpis(lastSummary);
+              resultsSection.style.display = "block";
+              renderTable();
+              if (event.warnings && event.warnings.length) {
+                showAlert(warnAlert, `Notes: ${escapeHtml(event.warnings.slice(0, 3).join(" | "))}`);
+              }
+            } else if (event.type === "error") {
+              throw new Error(event.message || "Unexpected error during analysis.");
+            }
+          }
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          const elapsedSec = Math.round(((performance.now() - runStartedAt) / 1000) * 10) / 10;
+          progressLabel.textContent = allResults.length
+            ? `Analysis stopped — kept ${allResults.length} evaluated job(s).`
+            : "Analysis stopped.";
+          appendLog("⏹ Analysis stopped by user.");
+          if (allResults.length) {
+            lastSummary = computeSummaryFromResults(allResults, elapsedSec);
+            renderKpis(lastSummary);
+            resultsSection.style.display = "block";
+            renderTable();
+          }
+        } else {
+          showAlert(errorAlert, escapeHtml(err.message));
+          progressLabel.textContent = "Stopped with error";
+        }
+      } finally {
+        currentAbortController = null;
+        setRunningUI(false);
+      }
+    });
+
+    loadConfig();
+    renderSavedCvs();
+    updateBonusLiveExample();
+    updateStepperAndReadiness();
+  </script>
+</body>
+</html>
