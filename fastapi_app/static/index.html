@@ -1836,22 +1836,21 @@
     document.getElementById("minScoreFilter").addEventListener("change", renderTable);
 
     function buildExportPayload() {
-      const summary = lastSummary || {
-        total_scraped: allResults.length,
-        total_analyzed: allResults.length,
-        skipped_short: 0,
-        failed: 0,
-        apply_tailored: allResults.filter(r => r.recommendation_code === "Apply with Tailored CV").length,
-        apply_master: allResults.filter(r => r.recommendation_code === "Apply with Master CV").length,
-        optional_below_exp: allResults.filter(r => r.recommendation_code === "Optional (Below Experience)").length,
-        discard: allResults.filter(r => r.recommendation_code === "Discard").length,
-        avg_affinity: allResults.length
-          ? Math.round((allResults.reduce((acc, r) => acc + r.affinity_score, 0) / allResults.length) * 10) / 10
-          : 0,
-        elapsed_seconds: 0,
-        providers_used: {},
-      };
-      return { results: allResults, summary, language: lastLanguage };
+      // Strip large unused raw job descriptions & internal browser cache tags so even 200+ jobs export in <1s
+      const compactResults = allResults
+        .slice()
+        .sort((a, b) => (b.affinity_score || 0) - (a.affinity_score || 0))
+        .map(r => {
+          const clean = { ...r, description: "" };
+          delete clean._from_cache;
+          delete clean._filter_sig;
+          delete clean._language;
+          delete clean.saved_at;
+          return clean;
+        });
+
+      const summary = lastSummary || computeSummaryFromResults(compactResults, 0);
+      return { results: compactResults, summary, language: lastLanguage };
     }
 
     downloadExcelBtn.addEventListener("click", async () => {
@@ -1861,16 +1860,23 @@
       }
       downloadExcelBtn.disabled = true;
       downloadExcelBtn.textContent = "Generating Excel...";
-      showExportStatus("info", "Generating formatted Excel (.xlsx) workbook...");
+      showExportStatus("info", `Generating formatted Excel (.xlsx) for ${allResults.length} job(s)...`);
+
+      const exportCtrl = new AbortController();
+      const timeoutId = setTimeout(() => exportCtrl.abort(), 30000);
       try {
         const res = await fetch("/api/export/excel", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(buildExportPayload()),
+          signal: exportCtrl.signal,
         });
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.detail || `Excel export failed (HTTP ${res.status}).`);
+          const detail = typeof errData.detail === "string"
+            ? errData.detail
+            : JSON.stringify(errData.detail || `Excel export failed (HTTP ${res.status}).`);
+          throw new Error(detail);
         }
         const blob = await res.blob();
         const disp = res.headers.get("Content-Disposition") || "";
@@ -1887,8 +1893,12 @@
         setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
         showExportStatus("success", `✓ Downloaded <strong>${escapeHtml(filename)}</strong> (${allResults.length} jobs).`);
       } catch (err) {
-        showExportStatus("error", `Excel export error: ${escapeHtml(err.message)}`);
+        const msg = err && err.name === "AbortError"
+          ? "Excel export timed out after 30s. Make sure the server is running and try again."
+          : (err && err.message ? err.message : "Unknown export error.");
+        showExportStatus("error", `Excel export error: ${escapeHtml(msg)}`);
       } finally {
+        clearTimeout(timeoutId);
         downloadExcelBtn.disabled = false;
         downloadExcelBtn.textContent = "⬇ Download Excel (.xlsx)";
       }

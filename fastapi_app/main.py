@@ -344,11 +344,16 @@ async def export_excel(payload: ExportPayload) -> Response:
     if not payload.results:
         raise HTTPException(status_code=400, detail="No results to export.")
 
-    excel_bytes = build_excel_bytes(
-        results=payload.results,
-        summary=payload.summary,
-        language=payload.language,
-    )
+    try:
+        excel_bytes = await asyncio.to_thread(
+            build_excel_bytes,
+            payload.results,
+            payload.summary,
+            payload.language,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to build Excel file: {exc}")
+
     stamp = datetime.now().strftime("%Y%m%d_%H%M")
     filename = f"job_affinity_results_{stamp}.xlsx"
     return Response(

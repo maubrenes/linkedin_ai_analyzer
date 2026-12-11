@@ -640,6 +640,49 @@ def test_public_rate_limiter_enforces_hourly_and_releases_slots(monkeypatch):
     reset_rate_limits()
 
 
+def test_excel_export_150_jobs_with_illegal_xml_chars():
+    from core.models import AnalysisSummary
+
+    jobs = []
+    for i in range(150):
+        posting = JobPosting(
+            job_id=str(10000 + i),
+            title=f"Program Manager \x0b#{i}",
+            company=f"Company\x00 {i}",
+            location_raw="Heredia, Costa Rica",
+            url=f"https://www.linkedin.com/jobs/view/{10000 + i}/",
+            description="Long job description " * 50,
+        )
+        ev = _sample_eval(observations=f"Strong fit\x0c for role {i}")
+        jobs.append(
+            compute_final_result(
+                posting, ev, "Groq (Free)", "llama-3.3-70b-versatile", UserPreferences(language="en")
+            )
+        )
+
+    summary = AnalysisSummary(
+        total_scraped=150,
+        total_analyzed=150,
+        apply_tailored=150,
+        avg_affinity=84.0,
+        elapsed_seconds=45.0,
+    )
+    client = TestClient(app)
+    resp = client.post(
+        "/api/export/excel",
+        json={
+            "results": [j.model_dump() for j in jobs],
+            "summary": summary.model_dump(),
+            "language": "en",
+        },
+    )
+    assert resp.status_code == 200
+    wb = load_workbook(io.BytesIO(resp.content))
+    assert wb["Job Analysis"].max_row == 151
+    assert wb["Job Analysis"]["C2"].value == "Program Manager #0"
+
+
+
 
 
 

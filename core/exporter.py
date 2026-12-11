@@ -4,9 +4,16 @@ import io
 from datetime import datetime
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
 from core.models import AnalysisSummary, AnalyzedJob
+
+
+def _clean_excel_val(val):
+    if isinstance(val, str):
+        return ILLEGAL_CHARACTERS_RE.sub("", val)
+    return val
 
 HEADERS = {
     "en": [
@@ -121,7 +128,8 @@ def build_excel_bytes(
     open_label = "Abrir vacante" if language == "es" else "Open job"
     for row_idx, job in enumerate(results, start=2):
         values = _row_values(job, language)
-        for col_idx, val in enumerate(values, start=1):
+        for col_idx, raw_val in enumerate(values, start=1):
+            val = _clean_excel_val(raw_val)
             cell = ws.cell(row=row_idx, column=col_idx, value=val)
             cell.font = Font(name="Calibri", size=10)
             cell.alignment = Alignment(vertical="top", wrap_text=True)
