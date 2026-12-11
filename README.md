@@ -1,3 +1,13 @@
+---
+title: Job Affinity Analyzer
+emoji: 🎯
+colorFrom: indigo
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Job Affinity Analyzer (Multi-AI Public Edition)
 
 A public-ready, profile-agnostic FastAPI web app that takes **any user's CV** (PDF, DOCX, or TXT) and **any LinkedIn job search link** (or pasted job descriptions), evaluates up to **200 positions per link** across **multiple free-tier AI providers** with automatic failover, and lets visitors download a color-coded **Excel (`.xlsx`)** report or **1-click copy** the table straight into their own Google Sheet (`sheets.new`).
